@@ -28,7 +28,7 @@ curl -X POST "https://your-n8n.example.com/webhook-test/<your-id>" \
   -d @examples/vapi-end-of-call.json
 ```
 
-6. Watch the execution graph in n8n. Each node should turn green. Memory writes appear at [memory.studiomeyer.io/portal/memory/keys](https://memory.studiomeyer.io/portal/memory/keys) under Activity.
+6. Watch the execution graph in n8n. Check the output of each Memory node and verify the saved data in the [Memory portal](https://studiomeyer.io/en/portal/memory).
 
 ### Test signed payloads (Template 01)
 

@@ -10,7 +10,7 @@
 
 ## What this does
 
-You have a Mem0 or Zep account with months of memories tied to user IDs or session IDs. You want to move to StudioMeyer Memory because the EU hosting fits your GDPR posture, the entity graph is native, or Pro is cheaper than your current Mem0 / Zep tier. This template paginates the source API, normalizes each record into a uniform shape, and batch-writes them as Memory entities, observations, and import-tagged learnings.
+Move a page of records from Mem0 or Zep to StudioMeyer Memory. The workflow normalizes the source data and stores each record as an entity, a fact and a learning. For larger imports, plan for source pagination and check the [Memory limits](../../README.md#memory-plans) before you start.
 
 The result is a migration log you can audit. Re-run on any failure, the source-id is stored as a tag so duplicates dedupe automatically. After the migration, run a follow-up workflow to re-key entities into proper customer / lead / visitor entities if your source data has structure (Mem0 user_id can map to customer email, Zep session_id to a session entity).
 
@@ -72,7 +72,7 @@ After migration, the entities are grouped by source and user-id via tags. To mig
    ```
 
 2. **Add credentials in n8n:**
-   - StudioMeyer Memory API → API Key from [memory.studiomeyer.io/dashboard/keys](https://memory.studiomeyer.io/dashboard/keys), assigned to the destination tenant.
+   - StudioMeyer Memory API → API key from the [Memory portal](https://studiomeyer.io/en/portal/memory), assigned to the destination tenant.
 
 3. **Set source-API env vars** in your n8n environment depending on which source you're migrating from:
    ```
@@ -91,9 +91,9 @@ After migration, the entities are grouped by source and user-id via tags. To mig
 
 5. **Open `Validate + Configure` Code node** to override defaults if needed. The default trigger payload is `{ source: "mem0", userId: "default-tenant", limit: 1000 }`. To migrate Zep, override the input via a Set node before the Manual Trigger or call the workflow with HTTP Trigger and POST `{ "source": "zep", "userId": "alice@example.com", "limit": 5000 }`.
 
-6. **Test with a dry-run first.** Set `limit: 10` in the trigger payload, hit "Execute Workflow", check the Migration Report. Verify in [memory.studiomeyer.io](https://memory.studiomeyer.io) → Knowledge Graph that 10 entities of `entityType: migrated-memory` appeared with the source tags.
+6. **Test with a small batch.** Set `limit: 10` and run the workflow. This writes data to your account. Compare the Migration Report with the new entities in the [Memory portal](https://studiomeyer.io/en/portal/memory).
 
-7. **Run the full migration.** Set `limit` back to 1000 (or the actual record count of your source). Trigger. The workflow takes ~1 minute per 1 000 records on Memory's free tier (rate-limited to ~100 ops/min).
+7. **Run the migration in batches.** Check the available storage and plan the batch timing using the [cost notes](#cost-notes). The template fetches one source page per run.
 
 ## Source API mapping
 
@@ -152,24 +152,15 @@ This step is intentionally a separate workflow. Migration is a single one-time a
 
 ## Cost notes
 
-Per migrated record the workflow does 3 Memory ops (Entity Create + Observe + Learn). Source API costs are zero for Mem0 (read is free on all tiers) and Zep (read is included in any plan).
+Monthly prices for new [StudioMeyer Memory subscriptions](https://studiomeyer.io/en/services/memory#pricing) are Free €0, Pro €19 and Team €59. Custom pricing is available on request. Existing subscriptions and lifetime licenses keep their terms.
 
-| Component | Cost (Stand 2026-05) | Per-record cost |
-|---|---|---|
-| **StudioMeyer Memory** | EUR 0 / 29 / 49 per month | Free tier: 200 credits (one credit per op, ~66 records before cap). Pro tier: unlimited. |
-| **Mem0 source-API read** | free on all Mem0 plans | free |
-| **Zep source-API read** | included in Zep plan | free |
+Each imported record triggers three Memory operations. The workflow creates an entity, adds a fact and saves a learning. Check the remaining capacity on your account against the [Memory limits](../../README.md#memory-plans). Check your source provider's API charges separately.
 
-**Worked example at 10 000 records:**
+**Example for 10,000 distinct records**
 
-| Stack | Memory | Total |
-|---|---|---|
-| Free tier (200 credits → ~66 records) | EUR 0 | not enough capacity, switch to Pro |
-| Pro (EUR 29/mo) | EUR 29 (one month) | **EUR 29 one-time for the full migration** |
+Allow for 30,000 tool calls, 10,000 entities, 10,000 active facts and 10,000 active learnings. This exceeds the 1,000 entities included with Pro. Team covers this storage volume at €59 per month for a new subscription. The monthly fee continues after the import while you keep the subscription.
 
-The migration is a one-time op, so even at 100 000 records you only need Pro for one month. After migration, drop back to Free if your steady-state usage is small.
-
-If your source has 1 million records (heavy Mem0 production usage), run in batches and either pay Pro for two months or coordinate with us at [memory.studiomeyer.io/contact](https://memory.studiomeyer.io) for a one-off enterprise migration credit.
+The n8n node opens a connection for each operation. Each operation requires at least one initialization request and one tool request. That comes to at least 60,000 requests for this example, above the Pro daily limit of 50,000. Allow for other clients, retries and tool discovery when planning your import.
 
 ## Common gotchas
 
@@ -186,7 +177,7 @@ This is a one-shot migration template, so the production patterns differ from th
 
 **Idempotency.** Built into Memory's server-side gatekeeper. Re-running this workflow on the same source data is safe. Each entity is keyed by `source-system + source-id`, so duplicates dedupe at write-time.
 
-**Rate limiting.** The source APIs (Mem0, Zep) rate-limit you, and Memory's API rate-limits inbound writes (~100 ops/min on free tier, unlimited on Pro). The Batch Loop with `batchSize: 10` keeps Memory writes under the limit. If you hit Memory's rate limit during a large migration (10 000+ records on free tier), upgrade to Pro for the migration window.
+**Rate limiting.** A batch of 10 records can make 30 Memory tool calls. Batch size alone does not control how quickly the next batch starts. With connection setup, this can consume the full default allowance of 60 MCP requests per minute or more. Start with a smaller batch, add a Wait node between batches and monitor requests from all clients on the account. Leave room for retries and respect the source API limits.
 
 **Error branches.** Each Memory write node has `onError: continueRegularOutput` so a single failed record doesn't kill the whole migration. Errors collect into the Migration Report's `errors` array (capped at 50 in the report) for human review.
 
@@ -202,7 +193,7 @@ This is a one-shot migration template, so the production patterns differ from th
 |---|---|---|---|---|
 | n8n | >= 2.10.1 | self-hosted free / Cloud $20/mo | n8n Cloud trial | always |
 | n8n-nodes-studiomeyer-memory | >= 0.1.0 | free | n/a | always |
-| StudioMeyer Memory (destination) | API key | EUR 0 / 29 / 49 | 200 credits (one per op) | always |
+| StudioMeyer Memory (destination) | API key | [Monthly plans](https://studiomeyer.io/en/services/memory#pricing) | 5,000 requests/day | always |
 | Mem0 (source) | API token | free read on all plans | free | source = mem0 |
 | Zep (source) | API token | free read on all plans | free | source = zep |
 
@@ -212,7 +203,7 @@ No LLM credentials required. This is pure ETL.
 
 Before activation, create these credentials in n8n:
 
-- [ ] **StudioMeyer Memory API** (`studioMeyerMemoryApi`). Get key at [memory.studiomeyer.io/dashboard/keys](https://memory.studiomeyer.io/dashboard/keys).
+- [ ] **StudioMeyer Memory API** (`studioMeyerMemoryApi`). Create a key in the [Memory portal](https://studiomeyer.io/en/portal/memory).
 - [ ] **Source API key in env vars.** Either `MEM0_API_KEY` (from [app.mem0.ai](https://app.mem0.ai)) or `ZEP_API_KEY` + `ZEP_PROJECT_ID` (from [app.getzep.com](https://app.getzep.com)).
 - [ ] **Default user ID** in env var `MIGRATION_DEFAULT_USER_ID` (used as fallback scope).
 
@@ -230,7 +221,7 @@ End-to-end execution requires a Mem0 or Zep account with at least one record. Ru
 | Idempotent re-run | Yes (gatekeeper at >95% similarity) | Manual dedup logic | Manual dedup logic | Manual |
 | Source API mapping | Mem0 + Zep built-in | Manual scripting | Manual scripting | Manual |
 | Multi-tenant batch | Loop pattern documented | Manual | Manual | Manual |
-| GDPR + EU hosting after migration | Yes (Frankfurt, Hetzner) | US-default | US-default | depends |
+| Primary hosting region | Nuremberg, Germany (Hetzner) | US-default | US-default | depends |
 
 This template is the StudioMeyer answer to "I want to leave Mem0 or Zep without writing a script". Distribution-side: this template is a Reddit + Hacker News "Show HN" candidate because the migration whitespace is wide open in 2026.
 

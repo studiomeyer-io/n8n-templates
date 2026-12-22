@@ -86,7 +86,7 @@ All memory is scoped to `project: personal-assistant` so it doesn't mix with you
 2. **Create a Telegram bot** via @BotFather, save the token.
 
 3. **Add credentials in n8n:**
-   - StudioMeyer Memory API → API Key from [memory.studiomeyer.io/dashboard/keys](https://memory.studiomeyer.io/dashboard/keys).
+   - StudioMeyer Memory API → API key from the [Memory portal](https://studiomeyer.io/en/portal/memory).
    - Telegram → bot token from @BotFather.
    - OpenAI API (default provider) → key from [platform.openai.com](https://platform.openai.com), `gpt-5.4-mini` is the current default mini tier (May 2026).
    - Anthropic API (alternative provider) → key from [console.anthropic.com](https://console.anthropic.com), `claude-haiku-4-5` is the current Haiku tier.
@@ -172,26 +172,22 @@ The full pattern: **classify intent with Haiku** → **execute via native n8n to
 
 ## Cost notes
 
-For a single user, ~50 messages/day mix of notes and questions:
+Monthly prices for new [StudioMeyer Memory subscriptions](https://studiomeyer.io/en/services/memory#pricing) are Free €0, Pro €19 and Team €59. Custom pricing is available on request. Existing subscriptions and lifetime licenses keep their terms.
 
-| Component | Cost (Stand 2026-05) | Per-day cost |
-|---|---|---|
-| **StudioMeyer Memory** | EUR 0 / 29 / 49 per month | Free tier is 200 credits (one credit per op, enough for ~50 messages/day in dev). Pro at EUR 29/mo lifts the cap.. |
-| **OpenAI gpt-5.4-mini** (default) | $0.75 / 1M input + $4.50 / 1M output | ~$0.042/day for 20 Q&A roundtrips (~500 in + 600 out tokens each) |
-| **Anthropic claude-haiku-4-5** | $1 / 1M input + $5 / 1M output | ~$0.07/day for the same volume |
-| Telegram Bot API | free | free |
+Only the 20 daily Q&A exchanges use the language model in this example. Over 30 days that adds up to 600 exchanges.
 
-**Worked example at 50 messages/day (30 notes + 20 Q&A):**
+The example uses Pro. Saving 30 notes and 20 answers a day for 30 days can add 1,500 learnings, above the 1,000 active learnings included with Free. Check the [Memory limits](../../README.md#memory-plans) for daily requests, peak traffic and storage.
 
-| Stack | Memory | LLM | Total /month |
-|---|---|---|---|
-| OpenAI gpt-5.4-mini | EUR 0 (free tier covers it) | ~$1.20/mo | **~$1.20/mo** |
-| Anthropic claude-haiku-4-5 | EUR 0 | ~$2/mo | **~$2/mo** |
+**Worked example at 50 messages/day (30 notes + 20 Q&A)**
 
-Past the 200-credit free tier (one credit per op) you need Pro at EUR 29/mo for the lifted monthly cap. Pro also unlocks the 3D knowledge-graph view at memory.studiomeyer.io/portal/memory/knowledge.
+Model estimates use 500 input tokens and 600 output tokens per Q&A at the provider rates shown below (May 2026).
 
-The error branch fires on LLM failures (rate limit, 5xx). It writes one extra Memory op (Learn Error) per failure. At a healthy 99.5% success rate this adds <0.5% to your bill.
+| Model | Input / output per million tokens | Model cost per month | Memory per month | Estimated monthly total |
+|---|---|---|---|---|
+| OpenAI gpt-5.4-mini | $0.75 / $4.50 | $1.85 | Pro €19 | €19 + $1.85 |
+| Anthropic claude-haiku-4-5 | $1 / $5 | $2.10 | Pro €19 | €19 + $2.10 |
 
+The error branch fires on LLM failures (rate limit, 5xx). It writes one extra Memory op (Learn Error) per failure. Include those requests in your daily usage.
 
 ## Common gotchas
 
@@ -228,7 +224,7 @@ Four patterns ship in `workflow.json` as actual nodes, three opt-in via env vars
 |---|---|---|---|---|
 | n8n | >= 2.10.1 (CVE-2026-27493 floor) | self-hosted free / Cloud $20/mo | n8n Cloud trial | always |
 | n8n-nodes-studiomeyer-memory | >= 0.1.0 | free | n/a | always |
-| StudioMeyer Memory | API key | EUR 0 / 29 / 49 | 200 credits (one per op) | always |
+| StudioMeyer Memory | API key | [Monthly plans](https://studiomeyer.io/en/services/memory#pricing) | 5,000 requests/day | always |
 | OpenAI (default) | gpt-5.4-mini | $0.75 / 1M input + $4.50 / 1M output | $5 trial credit | provider = openai |
 | Anthropic | claude-haiku-4-5 | $1 / 1M input + $5 / 1M output | $5 trial credit | provider = anthropic |
 | Telegram (BotFather token) | latest stable | varies | trial available | always |
@@ -239,7 +235,7 @@ Single-user only by default, see Common gotchas for multi-user scoping.
 
 Before activation, create these credentials in n8n:
 
-- [ ] **StudioMeyer Memory API** (`studioMeyerMemoryApi`). Get key at [memory.studiomeyer.io/dashboard/keys](https://memory.studiomeyer.io/dashboard/keys). Test: any memory.search call returns `success: true`.
+- [ ] **StudioMeyer Memory API** (`studioMeyerMemoryApi`). Create a key in the [Memory portal](https://studiomeyer.io/en/portal/memory). Test: any memory.search call returns `success: true`.
 - [ ] **OpenAI API** (`openAiApi`) OR **Anthropic API** (`anthropicApi`). Get key at [platform.openai.com](https://platform.openai.com) / [console.anthropic.com](https://console.anthropic.com). Test: model list endpoint returns models.
 - [ ] **Telegram** (Bot token from @BotFather). After activation, n8n registers the webhook automatically.
 - [ ] **Telegram webhook secret token (recommended).** For pre-activation, expand the Telegram Trigger node's `additionalFields` and set `secretToken` to a strong random string. Then re-register the Telegram webhook with the same secret. Telegram sends `X-Telegram-Bot-Api-Secret-Token` on every webhook and the trigger validates it. Without this, the webhook is public-callable by anyone who guesses the URL.
@@ -258,12 +254,12 @@ Memory layers a 2026 builder considers for an n8n personal-assistant bot:
 |---|---|---|---|---|
 | Verified n8n custom node | Yes (this repo, npm provenance) | Community HTTP node | Community node | Third-party node |
 | Reference templates ship | 8 templates in this repo | Reddit posts only | Some | None curated |
-| Free tier | 200 credits (one per op) | 10K memories + 1K retrieval calls/mo | 1k credits/mo cloud + Graphiti OSS self-host | OSS self-host only |
+| Free tier | 5,000 requests/day, 100 entities | 10K memories + 1K retrieval calls/mo | 1k credits/mo cloud + Graphiti OSS self-host | OSS self-host only |
 | Bi-temporal `asOf` queries | Yes | Limited | Yes (via Graphiti) | No |
 | Knowledge graph (entities + relations) | Native | Hybrid vector + graph | Native (Graphiti) | Vector only |
 | `synthesize` operation (cluster summary) | Native | No | No | No |
 | Multi-tenant isolated by default | Yes | Manual config | Manual config | Self-host |
-| EU hosting | Yes (Frankfurt, Hetzner) | US-default | US-default | Self-host |
+| Primary hosting region | Nuremberg, Germany (Hetzner) | US-default | US-default | Self-host |
 | OAuth 2.1 + API key | Both | API key | API key | API key |
 
 The `synthesize` operation is the differentiator for a personal-assistant template. `/summary redesign` clusters every learning tagged `redesign` across weeks of notes into a coherent paragraph, no other backend in the comparison ships that as a first-class API.

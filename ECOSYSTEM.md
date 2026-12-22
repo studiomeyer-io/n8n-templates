@@ -6,12 +6,12 @@
 
 | Product | Tools | What it does | Link |
 |---------|-------|-------------|------|
-| **StudioMeyer Memory** | 56 | Persistent AI memory with knowledge graph, semantic search, multi-agent support, 3D visualizations | [memory.studiomeyer.io](https://memory.studiomeyer.io) |
+| **StudioMeyer Memory** | Depends on profile and permissions | Search a knowledge graph, store facts and resume sessions across workflows | [Plans and limits](./README.md#memory-plans) |
 | **StudioMeyer CRM** | 33 | Headless CRM (contacts, companies, deals, pipeline, health scores, Stripe sync) | [crm.studiomeyer.io](https://crm.studiomeyer.io) |
 | **StudioMeyer GEO** | 24 | AI visibility monitoring across 8 LLM platforms (ChatGPT, Gemini, Perplexity, Claude, Grok, DeepSeek, Meta AI, Copilot) | [geo.studiomeyer.io](https://geo.studiomeyer.io) |
 | **MCP Crew** | 10 | 13 expert personas (CEO, CFO, CMO, CTO, PM, Analyst, Support, Creative, plus 5 Pro tiers) with domain frameworks | [crew.studiomeyer.io](https://crew.studiomeyer.io) |
 
-All MCP products use OAuth 2.1 + Magic Link authentication. Free tiers available. EU Frankfurt hosting.
+For Memory, use a Memory API key or an OAuth 2.1 access token. The hosted Memory server and primary database are in Nuremberg, Germany.
 
 Connect any of them in Claude Desktop, Claude Code, Cursor, or any MCP client:
 
@@ -56,7 +56,7 @@ The flow we expect a builder to take:
 1. They find a Reddit post, dev.to article, or LinkedIn carousel about one of the templates here.
 2. They clone this repo, import the workflow.json into their n8n instance.
 3. They install the [n8n-nodes-studiomeyer-memory](https://github.com/studiomeyer-io/n8n-nodes-studiomeyer-memory) community node.
-4. They sign up at [memory.studiomeyer.io](https://memory.studiomeyer.io) for an API key (free tier covers ~10k operations / month).
+4. They create an API key in the [Memory portal](https://studiomeyer.io/en/portal/memory) and check the [request and storage limits](./README.md#memory-plans).
 5. They activate the workflow, point their voice provider / chat platform at the webhook, ship.
 
 Each step adds value. Each step is independently reversible. The templates are MIT, the custom node is MIT, the Memory backend is hosted but the protocol is open (MCP).

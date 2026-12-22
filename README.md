@@ -43,7 +43,7 @@ From a small studio in Palma de Mallorca.
 
 Without persistent memory every AI interaction starts from zero. Voice agents forget callers. Support bots ask returning customers their email three times. Personal assistants miss the project context you discussed yesterday.
 
-These templates fix that. Each workflow follows the same loop: **search the memory, reason with the context, write the outcome back**. Memory is provided by [StudioMeyer Memory](https://memory.studiomeyer.io), a hosted MCP backend with a knowledge graph, semantic search, and multi-tenant isolation. Free tier is 200 free credits (one credit per operation) activated by one click in the portal at [studiomeyer.io/portal/login](https://studiomeyer.io/portal/login), no card required.
+Each workflow can look up past interactions, use that context and save the outcome. [StudioMeyer Memory](https://studiomeyer.io/en/services/memory) hosts the knowledge graph and semantic search. Start with [Free](#memory-plans) and check the storage limits before importing existing data.
 
 Each template is multi-provider out of the box. Pick OpenAI (default `gpt-5.4-mini`, May 2026) or Anthropic (`claude-haiku-4-5`) with one click. Add a third branch for Gemini or local Ollama by adding one Switch rule. Memory writes stay identical regardless of which LLM you picked.
 
@@ -57,8 +57,8 @@ git clone https://github.com/studiomeyer-io/n8n-templates.git
 npm install n8n-nodes-studiomeyer-memory
 # (or via UI: Settings → Community Nodes → Install: n8n-nodes-studiomeyer-memory)
 
-# 3. Get a free API key
-open https://memory.studiomeyer.io
+# 3. Create a Memory API key for your account
+open https://studiomeyer.io/en/portal/memory
 
 # 4. Pick a template, copy its workflow.json, import into n8n, fill the SET-ME markers, activate.
 ```
@@ -131,7 +131,7 @@ The shared backbone across every template:
         [Reply to user]  [Memory: Observe]  [Memory: Learn]
 ```
 
-The Memory operations on the left are provided by the [n8n-nodes-studiomeyer-memory](https://github.com/studiomeyer-io/n8n-nodes-studiomeyer-memory) community node. Sixteen operations across four resources (Memory, Entity, Session, Insight). Same auth, same tenant scope, free tier covers all of Tier 1 for a small business.
+The [community node](https://github.com/studiomeyer-io/n8n-nodes-studiomeyer-memory) connects to `https://memory.studiomeyer.io/mcp`. Available MCP tools depend on your profile and permissions. Check that the credential can run each Memory operation in your workflow.
 
 The LLM branches converge into a single Code node that extracts `replyText` from either provider's response shape. The downstream nodes (reply + memory writes) never know which LLM answered.
 
@@ -141,8 +141,8 @@ Every template needs:
 
 1. **n8n instance with the CVE-2026-27493 fix applied.** That means **>= 2.9.3** on the 2.x stable channel (the default n8n.io ships), **>= 2.10.1** on the 2.x latest/beta channel, or **>= 1.123.22** on the 1.x LTS channel. CVE-2026-27493 is an unauthenticated RCE in Form nodes (CVSS 9.5, fixed Feb 2026). None of these templates use Form nodes themselves, but you should not run a vulnerable n8n in any case. Cloud, self-hosted, and Docker installs all qualify as long as the version floor is met.
 2. **The community node** installed: `npm install n8n-nodes-studiomeyer-memory` for self-hosted, or via *Settings → Community Nodes* on n8n Cloud.
-3. **A free API key** from [memory.studiomeyer.io](https://memory.studiomeyer.io). Add as credential `StudioMeyer Memory API`.
-4. **An LLM credential** in n8n. OpenAI (default for these templates) or Anthropic. Free tiers from both providers cover the Tier 1 workloads.
+3. **A Memory API key** from the [Memory portal](https://studiomeyer.io/en/portal/memory). Add it to the `StudioMeyer Memory API` credential.
+4. **An LLM credential** for templates 01 to 07. Choose OpenAI or Anthropic and check the provider's rates for your expected traffic.
 5. **Provider-specific credentials** if your trigger needs them: Telegram bot token, Vapi / Retell webhook URL, etc. Documented per template.
 
 ## What makes these templates different
@@ -191,9 +191,21 @@ We audited five high-star public n8n template / workflow repos in April 2026 ([a
 
 The middle four rows are wired as actual opt-in nodes in `workflow.json` across all eight Tier-1+2 templates (HMAC verify, rate limit, idempotency with `Skip If Duplicate` IF gateway plus `Respond Duplicate` respondToWebhook on webhook-trigger templates, error branches), gated by env vars and pass-through by default.
 
+## Memory plans
+
+[Memory pricing](https://studiomeyer.io/en/services/memory#pricing) applies to new subscriptions. Existing subscriptions and lifetime licenses keep their terms.
+
+| Plan | Monthly price | Requests per day | Entities | Active facts | Active learnings |
+|---|---:|---:|---:|---:|---:|
+| Free | €0 | 5,000 | 100 | 500 | 1,000 |
+| Pro | €19 | 50,000 | 1,000 | 10,000 | 25,000 |
+| Team | €59 | Unlimited | Unlimited | Unlimited | Unlimited |
+
+Custom pricing is available on request. All clients on one account share the default limit of 60 MCP requests per minute, including Team. Connection setup and tool discovery also count. Allow for these requests when you estimate daily usage.
+
 ## FAQ
 
-**Do I need StudioMeyer Memory to use these templates?** Two of them yes, one less so. Templates 01 and 02 are built around the memory loop (entity.search → reason → write back). Template 03 mostly uses memory.search and memory.learn. Strip the Memory nodes from Template 02 and you have a generic Telegram support bot without history. We won't pretend that gives you the full value, but the workflow.json is yours to fork.
+**Do I need StudioMeyer Memory to use these templates?** All eight templates use it. Templates 01 to 07 look up past interactions and record new information. Template 08 writes imported records to your Memory account.
 
 **Why two LLM providers?** Provider lock-in is bad for the builder. OpenAI rate-limits during product launches, Anthropic has had outages, Gemini hallucinates differently than both. The `Set Provider` node lets you swap with one click. We pick OpenAI as default because that's the bigger audience.
 
@@ -201,7 +213,7 @@ The middle four rows are wired as actual opt-in nodes in `workflow.json` across 
 
 **Can I use this with n8n Cloud?** Yes. All templates run unchanged on n8n Cloud, n8n Self-Hosted, n8n Docker, and the n8n Desktop app. The community node `n8n-nodes-studiomeyer-memory` installs via *Settings → Community Nodes* on Cloud. Webhook trigger URLs are auto-generated by n8n.
 
-**What's the cost per execution?** Roughly $0.002 to $0.007 depending on which template, provider, and reply length. Detailed cost tables in each template's README. The free Memory tier (200 credits, one credit per operation) plus OpenAI / Anthropic free credits covers an evaluation run; for production volumes Pro at EUR 9/mo lifts the cap.
+**What's the cost per execution?** Memory has a [monthly plan](#memory-plans). Voice and model providers bill separately. Each template includes an example using its own traffic and token estimates.
 
 **Are these production-ready?** Honest answer: production-pattern hardened in v0.4.0-prep, not a one-click production deploy yet. **All three Tier-1 templates** ship the four opt-in production patterns (idempotency, error branches, webhook security, rate limit) as actual nodes in `workflow.json`, gated by env vars and pass-through by default. Memory de-dup is server-side. Template 01 (Voice Agent) is at the same code-level hardening as 02 + 03 but is the only one without an end-to-end live smoke test against a real Vapi or Retell account yet, which is the gating item for the v0.4.0 final release and the distribution push. See [STATUS.md](./STATUS.md) for the per-template ground truth and [PRODUCTION_CHECKLIST.md](./PRODUCTION_CHECKLIST.md) for the env vars + signing secrets + Node-builtin allowlist + monitoring you need before flipping these to production. CI blocks workflow.json files with em-dashes, missing references, the n8n-API-rejected `meta`/`staticData`/`versionId`/`id`/`tags` keys, and obvious credential leaks (literal API keys, Bearer tokens, JWTs). All three templates promote to "production-ready" in the same release cycle when Template 01 ships its E2E voice smoke trace.
 
@@ -325,12 +337,12 @@ Every template in this repo depends on the [n8n-nodes-studiomeyer-memory](https:
 | **Custom node on npm with provenance** | [n8n-nodes-studiomeyer-memory](https://www.npmjs.com/package/n8n-nodes-studiomeyer-memory) · published with `--provenance` via GitHub Actions OIDC, shasum verifiable on npm's site |
 | **Custom node source + changelog** | [github.com/studiomeyer-io/n8n-nodes-studiomeyer-memory](https://github.com/studiomeyer-io/n8n-nodes-studiomeyer-memory) · MIT, 58 vitest tests covering tool-call mapping + SSRF guard + result parsing, agent-code-review hardening passes documented in CHANGELOG |
 | **Security policy** | [SECURITY.md](https://github.com/studiomeyer-io/n8n-nodes-studiomeyer-memory/blob/main/README.md) on the node repo · 48-hour acknowledgement target, 7-day patch on high-severity |
-| **EU hosting + DSGVO** | Supabase Frankfurt (eu-central-1) · multi-tenant with App-Layer tenant_id isolation + Defense-in-Depth `rowsecurity=true` on every table · Hetzner Germany infra |
+| **Memory hosting** | StudioMeyer hosts the Memory server and primary database at Hetzner in Nuremberg, Germany. Check where your n8n instance and each connected provider process data. |
 | **Data export + delete** | Account holders can export full memory contents via the dashboard at [studiomeyer.io/portal/memory](https://studiomeyer.io/portal/memory) and trigger a hard-delete of the tenant via the same UI · DSGVO Art. 17 erasure path |
 | **Bi-temporal model** | Every `Learning` and `Decision` carries `valid_from` + `valid_to` plus a confidence score that decays over time. Stale facts fade automatically, contradictions are surfaced via `nex_contradictions` |
 | **Multi-tenant isolation** | Static-analysis CI guard `tenant-isolation-static.test.ts` blocks raw SQL without `tenant_id` filter at PR time · documented in [docs/claude/nex-memory-system.md](https://github.com/studiomeyer-io/) |
 | **API-key rotation** | Generate, list, and revoke keys at any time via the dashboard. Optional HMAC-SHA256 pepper (`NEX_API_KEY_PEPPER`) for self-hosted server defense-in-depth |
-| **Auth modes** | API Key (paste from dashboard) or OAuth 2.1 with PKCE access token. Discovery doc at [memory.studiomeyer.io/.well-known/oauth-authorization-server](https://memory.studiomeyer.io/.well-known/oauth-authorization-server) |
+| **Auth modes** | API key from the [Memory portal](https://studiomeyer.io/en/portal/memory) or OAuth 2.1 with PKCE access token. Discovery doc at [memory.studiomeyer.io/.well-known/oauth-authorization-server](https://memory.studiomeyer.io/.well-known/oauth-authorization-server) |
 | **Open source posture** | The custom node and these templates are MIT-licensed (use anywhere, commercial OK). The Memory **server** is hosted SaaS, not currently self-hostable. If self-host is a hard requirement for you, talk to us about a license. |
 
 If any of those trust signals do not meet your bar, do not wire these templates into production. The point of this section is that you can verify each one yourself in five minutes with no NDA.
@@ -339,7 +351,7 @@ If any of those trust signals do not meet your bar, do not wire these templates 
 
 - **Memory-free variant:** [github.com/studiomeyer-io/n8n-workflows](https://github.com/studiomeyer-io/n8n-workflows) (5 production templates without Memory dependency)
 - **Custom node source:** [github.com/studiomeyer-io/n8n-nodes-studiomeyer-memory](https://github.com/studiomeyer-io/n8n-nodes-studiomeyer-memory)
-- **Memory product:** [memory.studiomeyer.io](https://memory.studiomeyer.io) · [marketing page](https://studiomeyer.io/services/memory)
+- [Memory plans and pricing](https://studiomeyer.io/en/services/memory#pricing) · [MCP endpoint](https://memory.studiomeyer.io/mcp)
 - **Memory live demo:** [studiomeyer.io/services/memory/demo](https://studiomeyer.io/services/memory/demo) (interactive 3D knowledge graph)
 - **Long-form tutorials:** [studiomeyer.io/blog](https://studiomeyer.io/blog) (filter: `n8n`)
 - **Full ecosystem:** [ECOSYSTEM.md](./ECOSYSTEM.md)

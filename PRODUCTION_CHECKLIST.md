@@ -71,8 +71,8 @@ IDEMPOTENCY_ENABLED=1
 
 ```bash
 # StudioMeyer Memory credential (created in n8n Credentials, not env)
-# Get a key at studiomeyer.io/portal/login -> "Free Memory testen" (200 free credits, no card)
-# Or paste an OAuth 2.1 PKCE access token from memory.studiomeyer.io/.well-known/oauth-authorization-server
+# Create a Memory API key at https://studiomeyer.io/en/portal/memory
+# Alternatively, paste an OAuth 2.1 access token obtained through a PKCE flow.
 
 # LLM credentials (one or both, created in n8n Credentials)
 # OpenAI: platform.openai.com/api-keys
@@ -144,7 +144,7 @@ To smoke-test before flipping to production:
      -H "Content-Type: application/json" \
      -d @examples/vapi-end-of-call.json
    ```
-4. Watch the execution in n8n. Verify Memory writes happened (check `memory.studiomeyer.io/portal/memory/keys` -> Activity).
+4. Watch the execution in n8n. Check the Memory node outputs and verify the saved data in the [Memory portal](https://studiomeyer.io/en/portal/memory).
 5. Repeat with `IDEMPOTENCY_ENABLED=1` set and the same payload twice. Second run should short-circuit.
 6. Repeat with a malformed signature header. Should fail with the HMAC error.
 

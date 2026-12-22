@@ -90,7 +90,7 @@ The email-first identity strategy means a returning visitor (same email, new com
    ```
 
 2. **Add credentials in n8n:**
-   - StudioMeyer Memory API → API Key from [memory.studiomeyer.io/dashboard/keys](https://memory.studiomeyer.io/dashboard/keys).
+   - StudioMeyer Memory API → API key from the [Memory portal](https://studiomeyer.io/en/portal/memory).
    - OpenAI API → key from [platform.openai.com](https://platform.openai.com), `gpt-5.4-mini` is the current default mini tier.
    - Anthropic API (alternative) → key from [console.anthropic.com](https://console.anthropic.com), `claude-haiku-4-5`.
 
@@ -154,25 +154,22 @@ The error branch and Memory writes stay identical, you only add nodes, never edi
 
 ## Cost notes
 
+Monthly prices for new [StudioMeyer Memory subscriptions](https://studiomeyer.io/en/services/memory#pricing) are Free €0, Pro €19 and Team €59. Custom pricing is available on request. Existing subscriptions and lifetime licenses keep their terms.
+
 Per lead the workflow does 4 Memory ops (Lookup + Open or Create + Observe + Learn) plus 1 LLM call plus 1 Pipedrive API call.
 
-| Component | Cost (Stand 2026-05) | Per-lead cost |
-|---|---|---|
-| **StudioMeyer Memory** | EUR 0 / 29 / 49 per month | Free tier: 200 credits (one credit per op, ~50 leads). Pro tier: unlimited. |
-| **OpenAI gpt-5.4-mini** (default) | $0.75 / 1M input + $4.50 / 1M output | ~$0.0025 per lead (~800 in + 400 out tokens for structured-JSON BANT) |
-| **Anthropic claude-haiku-4-5** | $1 / 1M input + $5 / 1M output | ~$0.0036 per lead |
-| Pipedrive API | included in Pipedrive subscription | free for existing Pipedrive customers |
+The example uses Pro. If every lead creates a new entity, 200 leads exceed the 100 entities included with Free. Pipedrive is billed separately. Check the [Memory limits](../../README.md#memory-plans) for daily requests, peak traffic and storage.
 
-**Worked example at 200 leads/month (mid-market B2B SaaS):**
+**Worked example at 200 leads/month (mid-market B2B SaaS)**
 
-| Stack | Memory | LLM | Total |
-|---|---|---|---|
-| OpenAI gpt-5.4-mini | EUR 29/mo (Pro tier) | ~$0.50/mo | **~EUR 30/mo** |
-| Anthropic claude-haiku-4-5 | EUR 29/mo | ~$0.72/mo | **~EUR 30/mo** |
+Model estimates use 800 input tokens and 400 output tokens per lead at the provider rates shown below (May 2026).
 
-Below 50 leads/month you stay within the free Memory tier (200 credits, one per op) and pay only the LLM (~$0.50/mo). Past that, Pro at EUR 29/mo lifts the cap. Pro also unlocks the 3D lead-relationship graph at memory.studiomeyer.io/portal/memory/knowledge.
+| Model | Input / output per million tokens | Model cost per month | Memory per month | Estimated monthly total |
+|---|---|---|---|---|
+| OpenAI gpt-5.4-mini | $0.75 / $4.50 | $0.48 | Pro €19 | €19 + $0.48 |
+| Anthropic claude-haiku-4-5 | $1 / $5 | $0.56 | Pro €19 | €19 + $0.56 |
 
-The error branch fires on LLM failures or JSON-parse failures. It writes one extra Memory op (Learn Error) per failure and forces a `cold` Pipedrive stage so a human reviews the lead. At a healthy 99.5% success rate this adds <0.5% to your bill.
+The error branch fires on LLM failures or JSON-parse failures. It writes one extra Memory op (Learn Error) per failure and forces a `cold` Pipedrive stage so a human reviews the lead. Include those requests in your daily usage.
 
 ## Common gotchas
 
@@ -207,7 +204,7 @@ Four patterns ship in `workflow.json` as actual nodes, three opt-in via env vars
 |---|---|---|---|---|
 | n8n | >= 2.10.1 | self-hosted free / Cloud $20/mo | n8n Cloud trial | always |
 | n8n-nodes-studiomeyer-memory | >= 0.1.0 | free | n/a | always |
-| StudioMeyer Memory | API key | EUR 0 / 29 / 49 | 200 credits (one per op) | always |
+| StudioMeyer Memory | API key | [Monthly plans](https://studiomeyer.io/en/services/memory#pricing) | 5,000 requests/day | always |
 | OpenAI (default) | gpt-5.4-mini | $0.75 / 1M input + $4.50 / 1M output | $5 trial credit | provider = openai |
 | Anthropic | claude-haiku-4-5 | $1 / 1M input + $5 / 1M output | $5 trial credit | provider = anthropic |
 | Pipedrive | API token | included in Pipedrive plan ($14-99/user/mo) | 14-day trial | always |
@@ -218,7 +215,7 @@ For HubSpot or Salesforce instead of Pipedrive, swap the `Pipedrive: Create Deal
 
 Before activation, create these credentials in n8n:
 
-- [ ] **StudioMeyer Memory API** (`studioMeyerMemoryApi`). Get key at [memory.studiomeyer.io/dashboard/keys](https://memory.studiomeyer.io/dashboard/keys).
+- [ ] **StudioMeyer Memory API** (`studioMeyerMemoryApi`). Create a key in the [Memory portal](https://studiomeyer.io/en/portal/memory).
 - [ ] **OpenAI API** (`openAiApi`) OR **Anthropic API** (`anthropicApi`).
 - [ ] **Pipedrive env vars.** Set `PIPEDRIVE_COMPANY_DOMAIN`, `PIPEDRIVE_API_TOKEN`, `PIPEDRIVE_STAGE_HOT`, `PIPEDRIVE_STAGE_WARM`, `PIPEDRIVE_STAGE_COLD` in your n8n environment.
 - [ ] **Form-webhook signing secret (recommended).** Set `LEAD_FORM_SIGNING_SECRET` and have your form sign each request with HMAC-SHA256 of the raw body in `X-Webhook-Signature`.
@@ -235,10 +232,10 @@ End-to-end execution against your own pipeline requires importing into your n8n,
 |---|---|---|---|---|
 | Verified n8n custom node | Yes (this repo, npm provenance) | Community HTTP node | Community node | Third-party node |
 | Lead-qualifier reference template | Yes (this template) | None | None | None |
-| Free tier | 200 credits (one per op) | 10K memories + 1K retrieval/mo | 1k credits/mo cloud | OSS self-host only |
+| Free tier | 5,000 requests/day, 100 entities | 10K memories + 1K retrieval/mo | 1k credits/mo cloud | OSS self-host only |
 | Email-keyed lead entity | Yes | Manual | Manual | Manual |
 | Knowledge graph (entities + relations) | Native | Hybrid vector + graph | Native (Graphiti) | Vector only |
-| EU hosting + GDPR ready | Yes (Frankfurt, Hetzner) | US-default | US-default | Self-host |
+| Primary hosting region | Nuremberg, Germany (Hetzner) | US-default | US-default | Self-host |
 
 All four projects are open about their tradeoffs. The fastest comparison: wire each one to a throwaway form for a week and see how recall feels when re-qualifying month-old leads.
 

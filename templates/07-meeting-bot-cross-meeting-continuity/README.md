@@ -90,7 +90,7 @@ The participant-set strategy means a 1-on-1 with Alex is recognised as the same 
    ```
 
 2. **Add credentials in n8n:**
-   - StudioMeyer Memory API → API Key from [memory.studiomeyer.io/dashboard/keys](https://memory.studiomeyer.io/dashboard/keys).
+   - StudioMeyer Memory API → API key from the [Memory portal](https://studiomeyer.io/en/portal/memory).
    - OpenAI API → key from [platform.openai.com](https://platform.openai.com), `gpt-5.4-mini` is the current default mini tier.
    - Anthropic API (alternative) → key from [console.anthropic.com](https://console.anthropic.com), `claude-haiku-4-5`.
 
@@ -144,25 +144,22 @@ The error branch and Memory writes stay identical, you only add nodes, never edi
 
 ## Cost notes
 
+Monthly prices for new [StudioMeyer Memory subscriptions](https://studiomeyer.io/en/services/memory#pricing) are Free €0, Pro €19 and Team €59. Custom pricing is available on request. Existing subscriptions and lifetime licenses keep their terms.
+
 Per meeting the workflow does 4 Memory ops (Lookup + Open or Create + Observe + Learn) plus 1 LLM call (with up to 5 prior meetings as context).
 
-| Component | Cost (Stand 2026-05) | Per-meeting cost |
-|---|---|---|
-| **StudioMeyer Memory** | EUR 0 / 29 / 49 per month | Free tier: 200 credits (one credit per op, ~50 meetings). Pro tier: unlimited. |
-| **OpenAI gpt-5.4-mini** (default) | $0.75 / 1M input + $4.50 / 1M output | ~$0.005 per meeting (~2k in + 400 out tokens) |
-| **Anthropic claude-haiku-4-5** | $1 / 1M input + $5 / 1M output | ~$0.007 per meeting |
-| Slack incoming-webhook | free | free |
+The example uses Free and assumes the account stays within 100 entities, 500 active facts and 1,000 active learnings. Count each distinct participant group as an entity. Check the [Memory limits](../../README.md#memory-plans) for daily requests, peak traffic and storage.
 
-**Worked example at 100 meetings/month (small B2B sales team):**
+**Worked example at 100 meetings/month (small B2B sales team)**
 
-| Stack | Memory | LLM | Total |
-|---|---|---|---|
-| OpenAI gpt-5.4-mini | EUR 29/mo (Pro tier) | ~$0.50/mo | **~EUR 30/mo** |
-| Anthropic claude-haiku-4-5 | EUR 29/mo | ~$0.70/mo | **~EUR 30/mo** |
+Model estimates use 2,000 input tokens and 400 output tokens per meeting at the provider rates shown below (May 2026).
 
-Below 50 meetings/month you stay within the free Memory tier (200 credits). Past that, Pro at EUR 29/mo lifts the cap. Pro also unlocks the 3D meeting-set-relationship graph at memory.studiomeyer.io/portal/memory/knowledge.
+| Model | Input / output per million tokens | Model cost per month | Memory per month | Estimated monthly total |
+|---|---|---|---|---|
+| OpenAI gpt-5.4-mini | $0.75 / $4.50 | $0.33 | Free €0 | $0.33 |
+| Anthropic claude-haiku-4-5 | $1 / $5 | $0.40 | Free €0 | $0.40 |
 
-The error branch fires on LLM failures (rate limit, 5xx). It writes one extra Memory op (Learn Error) per failure. At a healthy 99.5% success rate this adds <0.5% to your bill.
+The error branch fires on LLM failures (rate limit, 5xx). It writes one extra Memory op (Learn Error) per failure. Include those requests in your daily usage.
 
 ## Common gotchas
 
@@ -199,7 +196,7 @@ Four patterns ship in `workflow.json` as actual nodes, three opt-in via env vars
 |---|---|---|---|---|
 | n8n | >= 2.10.1 | self-hosted free / Cloud $20/mo | n8n Cloud trial | always |
 | n8n-nodes-studiomeyer-memory | >= 0.1.0 | free | n/a | always |
-| StudioMeyer Memory | API key | EUR 0 / 29 / 49 | 200 credits (one per op) | always |
+| StudioMeyer Memory | API key | [Monthly plans](https://studiomeyer.io/en/services/memory#pricing) | 5,000 requests/day | always |
 | OpenAI (default) | gpt-5.4-mini | $0.75 / 1M input + $4.50 / 1M output | $5 trial credit | provider = openai |
 | Anthropic | claude-haiku-4-5 | $1 / 1M input + $5 / 1M output | $5 trial credit | provider = anthropic |
 | Fathom or Otter or Granola or Fireflies | latest stable | varies | most have free tier | always |
@@ -226,11 +223,11 @@ End-to-end execution requires a Fathom, Otter, Granola, or Fireflies account wit
 |---|---|---|---|---|
 | Verified n8n custom node | Yes (this repo, npm provenance) | Community HTTP node | Community node | Third-party node |
 | Cross-meeting reference template | Yes (this template) | None | None | None |
-| Free tier | 200 credits (one per op) | 10K memories + 1K retrieval/mo | 1k credits/mo cloud | OSS self-host only |
+| Free tier | 5,000 requests/day, 100 entities | 10K memories + 1K retrieval/mo | 1k credits/mo cloud | OSS self-host only |
 | Participant-set entity-keying | Yes (built into this template) | Manual | Manual | Manual |
 | Knowledge graph (entities + relations) | Native | Hybrid vector + graph | Native (Graphiti) | Vector only |
 | `synthesize` operation | Native | No | No | No |
-| EU hosting + GDPR ready | Yes (Frankfurt, Hetzner) | US-default | US-default | Self-host |
+| Primary hosting region | Nuremberg, Germany (Hetzner) | US-default | US-default | Self-host |
 
 The `synthesize` operation is the differentiator for cross-meeting work. `Memory: Synthesize` clusters every observation tagged for a participant set into a coherent paragraph, so a quarterly review across 12 meetings with the same client takes one Memory call instead of 12 LLM calls. No other backend in the comparison ships that as a first-class API.
 

@@ -93,7 +93,7 @@ This three-layer model means you can later run `entity.open` to get a full calle
    # n8n Cloud / hosted: Settings → Community Nodes → Install package: n8n-nodes-studiomeyer-memory
    ```
 
-2. **Get an API key** at [memory.studiomeyer.io/dashboard/keys](https://memory.studiomeyer.io/dashboard/keys). Create a credential in n8n: *Credentials → New → StudioMeyer Memory API → Auth Mode: API Key*.
+2. **Get an API key** in the [Memory portal](https://studiomeyer.io/en/portal/memory). Create a credential in n8n: *Credentials → New → StudioMeyer Memory API → Auth Mode: API Key*.
 
 3. **Import the workflow.** In n8n: top-right menu → *Import from clipboard* → paste `workflow.json` → *Import*.
 
@@ -106,7 +106,7 @@ This three-layer model means you can later run `entity.open` to get a full calle
    - **Retell:** Dashboard → Agents → your agent → Webhook URL → paste. Set events to `call_ended`.
    - **Custom telephony:** POST a JSON payload with `caller_phone` and `transcript` fields. The Code node will normalize either Vapi or Retell shapes; for a third format, edit the two `body?...` extractors at the top.
 
-7. **Test.** Call your voice number. End the call. The first call creates the caller entity. The second call retrieves it and the system prompt now contains the prior interaction summary. Verify in [memory.studiomeyer.io](https://memory.studiomeyer.io) → *Knowledge Graph* → search for the caller's phone number.
+7. **Test.** Call your voice number. End the call. The first call creates the caller entity. The second call retrieves it and the system prompt now contains the prior interaction summary. Verify in the [Memory portal](https://studiomeyer.io/en/portal/memory) → *Knowledge Graph* → search for the caller's phone number.
 
 ## Multi-provider switch
 
@@ -140,26 +140,22 @@ The error branch and Memory writes stay identical, you only add nodes, never edi
 
 ## Cost notes
 
-Per call (assuming ~30s of conversation, ~500 input + 200 output tokens):
+Monthly prices for new [StudioMeyer Memory subscriptions](https://studiomeyer.io/en/services/memory#pricing) are Free €0, Pro €19 and Team €59. Custom pricing is available on request. Existing subscriptions and lifetime licenses keep their terms.
 
-| Component | Cost (Stand 2026-05) | Per-call cost |
-|---|---|---|
-| **StudioMeyer Memory** | EUR 0 / 29 / 49 per month | Free tier: 200 credits (one credit per op, ~50 voice calls). Pro tier: unlimited. |
-| **OpenAI gpt-5.4-mini** (default) | $0.75 / 1M input + $4.50 / 1M output | ~$0.0015 per call |
-| **Anthropic claude-haiku-4-5** | $1 / 1M input + $5 / 1M output | ~$0.0015 per call |
-| Vapi or Retell | provider varies | ~$0.07-0.30 per minute (BYOK stack closer to $0.30) |
+The voice estimate assumes 30 seconds per call, or 500 minutes for 1,000 calls.
 
-**Worked example at 1000 calls/month, 30s avg duration:**
+The example uses Pro for 1,000 call records. Check how many distinct callers and facts you keep, especially if you retain several months of history. Check the [Memory limits](../../README.md#memory-plans) for daily requests, peak traffic and storage.
 
-| Stack | Memory | LLM | Voice provider | Total /mo |
+**Worked example at 1000 calls/month, 30s avg duration**
+
+Model estimates use 500 input tokens and 200 output tokens per call at the provider rates shown below (May 2026). At $0.07 to $0.30 per minute, voice service adds $35 to $150 per month.
+
+| Model | Input / output per million tokens | Model cost per month | Memory per month | Estimated monthly total |
 |---|---|---|---|---|
-| OpenAI gpt-5.4-mini | EUR 0 (free tier) | ~$1.50 | ~$35-150 | **~$36-152/mo** |
-| Anthropic claude-haiku-4-5 | EUR 0 | ~$1.50 | ~$35-150 | **~$37-153/mo** |
+| OpenAI gpt-5.4-mini | $0.75 / $4.50 | $1.28 | Pro €19 | €19 + $36.28 to $151.28 |
+| Anthropic claude-haiku-4-5 | $1 / $5 | $1.50 | Pro €19 | €19 + $36.50 to $151.50 |
 
-Voice provider cost dominates at this scale. LLM + Memory together stay below $2/mo. At 5000+ calls/month you cross the Memory free tier and need Pro at EUR 29/mo. Pro also unlocks the 3D caller-relationship graph at memory.studiomeyer.io/portal/memory/knowledge.
-
-The error branch fires on LLM failures (rate limit, 5xx). It writes one extra Memory op (Learn Error) per failure. At a healthy 99.5% success rate this adds <0.5% to your bill.
-
+The error branch fires on LLM failures (rate limit, 5xx). It writes one extra Memory op (Learn Error) per failure. Include those requests in your daily usage.
 
 ## Common gotchas
 
@@ -193,7 +189,7 @@ Four patterns ship in `workflow.json` as actual nodes, three opt-in via env vars
 |---|---|---|---|---|
 | n8n | >= 2.10.1 (CVE-2026-27493 floor) | self-hosted free / Cloud $20/mo | n8n Cloud trial | always |
 | n8n-nodes-studiomeyer-memory | >= 0.1.0 | free | n/a | always |
-| StudioMeyer Memory | API key | EUR 0 / 29 / 49 | 200 credits (one per op) | always |
+| StudioMeyer Memory | API key | [Monthly plans](https://studiomeyer.io/en/services/memory#pricing) | 5,000 requests/day | always |
 | OpenAI (default) | gpt-5.4-mini | $0.75 / 1M input + $4.50 / 1M output | $5 trial credit | provider = openai |
 | Anthropic | claude-haiku-4-5 | $1 / 1M input + $5 / 1M output | $5 trial credit | provider = anthropic |
 | Vapi or Retell | latest stable | varies | trial available | always |
@@ -204,7 +200,7 @@ Free trial credit covers ~30 minutes of calls.
 
 Before activation, create these credentials in n8n:
 
-- [ ] **StudioMeyer Memory API** (`studioMeyerMemoryApi`). Get key at [memory.studiomeyer.io/dashboard/keys](https://memory.studiomeyer.io/dashboard/keys). Test: any memory.search call returns `success: true`.
+- [ ] **StudioMeyer Memory API** (`studioMeyerMemoryApi`). Create a key in the [Memory portal](https://studiomeyer.io/en/portal/memory). Test: any memory.search call returns `success: true`.
 - [ ] **OpenAI API** (`openAiApi`) OR **Anthropic API** (`anthropicApi`). Get key at [platform.openai.com](https://platform.openai.com) / [console.anthropic.com](https://console.anthropic.com). Test: model list endpoint returns models.
 - [ ] **Vapi / Retell webhook** (provider-specific). After activation, copy the Webhook node's Production URL into your voice provider dashboard.
 - [ ] **Webhook signing secret (recommended).** Set the n8n env var `VAPI_SIGNING_SECRET` (or `RETELL_SIGNING_SECRET`) to a strong random string and configure the same secret in your voice provider dashboard. The Verify Webhook Code node then validates the HMAC-SHA256 signature against the raw body on every call. Without HMAC, an attacker who guesses your webhook URL can spike your bill.
@@ -221,12 +217,12 @@ Memory layers a 2026 builder considers for an n8n voice agent:
 |---|---|---|---|---|
 | Verified n8n custom node | Yes (this repo, npm provenance) | Community HTTP node | Community node | Third-party node |
 | Reference templates ship | 8 templates in this repo | Reddit posts only (Mem0+Vapi+n8n got 6 upvotes) | Some | None curated |
-| Free tier | 200 credits (one per op) | 10K memories + 1K retrieval calls/mo | 1k credits/mo cloud + Graphiti OSS self-host | OSS self-host only |
+| Free tier | 5,000 requests/day, 100 entities | 10K memories + 1K retrieval calls/mo | 1k credits/mo cloud + Graphiti OSS self-host | OSS self-host only |
 | Bi-temporal `asOf` queries | Yes | Limited | Yes (via Graphiti) | No |
 | Knowledge graph (entities + relations) | Native | Hybrid vector + graph | Native (Graphiti) | Vector only |
 | E.164-normalized caller key | Yes (`Entity` of `entityType: caller`) | Manual | Manual | Manual |
 | Multi-tenant isolated by default | Yes | Manual config | Manual config | Self-host |
-| EU hosting | Yes (Frankfurt, Hetzner) | US-default | US-default | Self-host |
+| Primary hosting region | Nuremberg, Germany (Hetzner) | US-default | US-default | Self-host |
 | OAuth 2.1 + API key | Both | API key | API key | API key |
 
 The Mem0+Vapi+n8n Reddit post with 6 upvotes is the existing benchmark for this niche. This template is the StudioMeyer answer with a verified custom node, an entity-typed caller pattern, an EU-hosted memory backend, and four opt-in production patterns ready to toggle. Voice agents are listed in Mem0's State of AI Agent Memory 2026 as "the fastest growing integration category", which is why this template ships first in the StudioMeyer reference set.
