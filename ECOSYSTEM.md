@@ -8,8 +8,6 @@
 |---------|-------|-------------|------|
 | **StudioMeyer Memory** | Depends on profile and permissions | Search a knowledge graph, store facts and resume sessions across workflows | [Plans and limits](./README.md#memory-plans) |
 | **StudioMeyer CRM** | 33 | Headless CRM (contacts, companies, deals, pipeline, health scores, Stripe sync) | [crm.studiomeyer.io](https://crm.studiomeyer.io) |
-| **StudioMeyer GEO** | 24 | AI visibility monitoring across 8 LLM platforms (ChatGPT, Gemini, Perplexity, Claude, Grok, DeepSeek, Meta AI, Copilot) | [geo.studiomeyer.io](https://geo.studiomeyer.io) |
-| **MCP Crew** | 10 | 13 expert personas (CEO, CFO, CMO, CTO, PM, Analyst, Support, Creative, plus 5 Pro tiers) with domain frameworks | [crew.studiomeyer.io](https://crew.studiomeyer.io) |
 
 For Memory, use a Memory API key or an OAuth 2.1 access token. The hosted Memory server and primary database are in Nuremberg, Germany.
 
@@ -18,8 +16,6 @@ Connect any of them in Claude Desktop, Claude Code, Cursor, or any MCP client:
 ```
 https://memory.studiomeyer.io/mcp
 https://crm.studiomeyer.io/mcp
-https://geo.studiomeyer.io/mcp
-https://crew.studiomeyer.io/mcp
 ```
 
 ## n8n Integration
